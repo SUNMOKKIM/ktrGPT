@@ -10,15 +10,18 @@
 
 ---
 
-## 🚀 빠른 업데이트 (3단계)
+## 🚀 빠른 업데이트 (간단 2단계)
 
-### 1단계: 로컬에서 파일 수정 및 전송
+데이터 업데이트는 **파일 전송 → 컨테이너 재시작**만 하면 됩니다!
 
-```powershell
+### 1단계: 수정된 파일 전송
+
+```bash
+# 로컬에서 실행
 # Windows PowerShell
-cd C:\Users\user\Desktop\Work\ktrGPT
+scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/
 
-# 수정된 data.xlsx 전송
+# Linux/Mac
 scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/
 ```
 
@@ -26,18 +29,26 @@ scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/
 
 ```bash
 # 서버 접속
-ssh -p 5022 ktr@192.168.1.210
+ssh -p <PORT> ktr@<SERVER_IP>
 
-# 컨테이너 재시작 (새 데이터 로드)
+# 컨테이너만 재시작 (새 데이터 자동 로드)
 docker restart ktr-chatbot
 
-# 로그 확인
-docker logs -f ktr-chatbot
+# 확인
+docker logs ktr-chatbot
 ```
 
-### 3단계: 확인
+**끝!** 이렇게 하면 새 데이터가 자동으로 로드됩니다.
 
-브라우저에서 접속: `http://192.168.201.216:8000`
+### 왜 이렇게 간단한가요?
+
+- **Docker 볼륨 마운트**로 `data/` 폴더가 컨테이너와 연결되어 있음
+- 파일을 교체하면 컨테이너 내부에서도 자동으로 반영
+- 컨테이너 재시작 시 새로 수정된 데이터를 자동 로드
+
+### 확인 방법
+
+브라우저에서 접속: `http://<SERVER_IP>:8000`
 
 **확인 사항:**
 - 질문 개수가 변경된 숫자로 표시되는지 확인

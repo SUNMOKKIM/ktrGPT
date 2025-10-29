@@ -121,14 +121,22 @@ ktrGPT/
 
 ## 📝 사용 가이드
 
-### 데이터 추가
-1. `data/data.xlsx` 파일 수정
-2. 파일 서버로 전송: `scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/`
-3. 컨테이너 재시작: `docker restart ktr-chatbot`
+### 데이터 업데이트 (간단 2단계)
+
+```bash
+# 1. 파일 전송
+scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/
+
+# 2. 컨테이너 재시작
+ssh -p <PORT> ktr@<SERVER_IP> "docker restart ktr-chatbot"
+```
+
+**끝!** 새 데이터가 자동으로 로드됩니다.
 
 ### 로그 확인
 ```bash
 # 서버 접속 후
+ssh -p <PORT> ktr@<SERVER_IP>
 docker logs ktr-chatbot
 ```
 
