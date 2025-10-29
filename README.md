@@ -20,18 +20,66 @@ python web_chatbot.py
 
 접속: `http://localhost:8000`
 
-### Docker로 배포
+### Docker로 배포 (서버가 깨끗한 상태에서 처음 배포)
+
+#### 1단계: 서버에 파일 전송
 
 ```bash
-# 서버에 접속
+# 로컬에서 프로젝트 전체를 서버로 전송
+scp -P <PORT> -r . ktr@<SERVER_IP>:~/ktrGPT
+```
+
+#### 2단계: 서버 접속 및 Docker 설치
+
+```bash
+# 서버에 SSH 접속
 ssh -p <PORT> ktr@<SERVER_IP>
 
-# 배포 실행
+# 프로젝트 폴더로 이동
 cd ~/ktrGPT
+
+# 배포 스크립트 실행 (Docker 자동 설치 포함)
 bash deploy-server.sh
 ```
 
+**`deploy-server.sh`가 하는 일:**
+- ✅ Docker가 설치되어 있지 않으면 자동으로 설치
+- ✅ Docker 이미지 빌드 또는 로드
+- ✅ 컨테이너 실행 및 설정
+- ✅ 접속 가능한 주소 출력
+
+#### 3단계: 접속 확인
+
+```bash
+# 배포 완료 후 출력되는 주소로 접속
+# 예: http://192.168.1.210:8000
+```
+
 접속: `http://<SERVER_IP>:8000`
+
+#### 주의사항
+- 서버에 Docker가 설치되어 있지 않아도 괜찮습니다. 스크립트가 자동으로 설치합니다.
+- 처음 배포 시 Docker 설치로 인해 5-10분 정도 소요될 수 있습니다.
+- Docker 그룹 권한 문제 시 스크립트 안내에 따라 재접속 후 다시 실행하세요.
+
+## 🔧 서버 필요사항
+
+### 최소 요구사항
+- **OS**: Linux (CentOS/RHEL 권장)
+- **SSH**: 접속 가능한 SSH 서버
+- **권한**: Docker 설치 권한 (sudo)
+- **네트워크**: 인터넷 연결 (Docker 이미지 다운로드용)
+- **포트**: 8000번 포트 열려 있어야 함
+
+### 설치되는 것들
+- Docker Engine
+- Python 3.9 (Docker 이미지 내부)
+- Flask 웹 서버
+- 한국어 임베딩 모델 (jhgan/ko-sroberta-multitask)
+
+### 데이터 저장
+- `/home/ktr/ktrGPT/data/` - 엑셀 데이터 파일
+- `/home/ktr/ktrGPT/logs/` - 미답변 질문 로그
 
 ## 📚 문서
 
