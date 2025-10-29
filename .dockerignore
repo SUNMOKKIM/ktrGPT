@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Git
+.git/
+.gitignore
+
+# 문서
+*.md
+*.txt
+!requirements.txt
+
+# 로그
+logs/*.xlsx
+logs/*.log
+
+# 패키지
+packages/
+packages.zip
+
+# Docker
+Dockerfile
+.dockerignore
+
+# 기타
+.DS_Store
+*.tmp
