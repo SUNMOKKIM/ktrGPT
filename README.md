@@ -24,23 +24,19 @@ python web_chatbot.py
 
 ```bash
 # 서버에 접속
-ssh -p 5022 ktr@192.168.1.210
+ssh -p <PORT> ktr@<SERVER_IP>
 
 # 배포 실행
 cd ~/ktrGPT
 bash deploy-server.sh
 ```
 
-접속: `http://192.168.1.210:8000`
+접속: `http://<SERVER_IP>:8000`
 
 ## 📚 문서
 
 ### 배포 가이드
-- **`DOCKER_COMPLETE_GUIDE.md`** - Docker 배포 완전 가이드 (꼭 읽어보세요!)
-- **`SERVER_INFO.md`** - 서버 접속 정보
-- **`QUICK_START_DOCKER.md`** - 빠른 시작 (3단계)
-
-### 데이터 업데이트
+- **`DOCKER_COMPLETE_GUIDE.md`** - Docker 배포 완전 가이드
 - **`UPDATE_AND_REDEPLOY.md`** - 엑셀 데이터 업데이트 방법
 
 ### 문제 해결
@@ -75,30 +71,17 @@ ktrGPT/
 └── logs/                   # 로그 파일
 ```
 
-## 🔧 서버 정보
-
-- **IP**: 192.168.1.210 (외부), 192.168.201.216 (내부)
-- **SSH 포트**: 5022
-- **계정**: ktr / ktr!234
-- **접속**: `http://192.168.1.210:8000`
-
 ## 📝 사용 가이드
 
 ### 데이터 추가
 1. `data/data.xlsx` 파일 수정
-2. 파일 서버로 전송: `scp -P 5022 data/data.xlsx ktr@192.168.1.210:~/ktrGPT/data/`
+2. 파일 서버로 전송: `scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/`
 3. 컨테이너 재시작: `docker restart ktr-chatbot`
 
 ### 로그 확인
 ```bash
-# 서버 접속
-ssh -p 5022 ktr@192.168.1.210
-
-# 로그 확인
+# 서버 접속 후
 docker logs ktr-chatbot
-
-# 접속 주소 확인
-bash CHECK_ACCESS_URL.sh
 ```
 
 ## 🤝 기여

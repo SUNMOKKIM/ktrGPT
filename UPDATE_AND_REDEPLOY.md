@@ -19,9 +19,7 @@
 cd C:\Users\user\Desktop\Work\ktrGPT
 
 # 수정된 data.xlsx 전송
-scp -P 5022 data/data.xlsx ktr@192.168.1.210:~/ktrGPT/data/
-
-# 비밀번호: ktr!234
+scp -P <PORT> data/data.xlsx ktr@<SERVER_IP>:~/ktrGPT/data/
 ```
 
 ### 2단계: 서버에서 컨테이너 재시작

@@ -47,7 +47,7 @@ if ! groups | grep -q docker; then
     echo ""
     echo "⚠️  재로그인이 필요합니다. 현재 스크립트를 종료하고:"
     echo "   1. exit 명령으로 로그아웃"
-    echo "   2. ssh -p 5022 ktr@192.168.1.210 로 재접속"
+    echo "   2. ssh 재접속 필요"
     echo "   3. cd ~/ktrGPT && bash deploy-server.sh"
     exit 1
 fi
