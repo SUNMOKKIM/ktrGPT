@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chat KTR</title>
     <link rel="icon" type="image/png" href="/static/favicon.png">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         * {
             margin: 0;
@@ -13,193 +14,370 @@
         }
 
         :root {
-            --primary-color: #1a73e8;
-            --primary-dark: #1557b0;
-            --secondary-color: #34a853;
-            --background: #f5f7fa;
+            --primary: #0A4C8A;
+            --primary-light: #1565C0;
+            --primary-dark: #063a6a;
+            --accent: #00C9A7;
+            --accent-light: #00E4BE;
             --surface: #ffffff;
-            --text-primary: #202124;
+            --surface-dim: #f8f9fa;
+            --text-primary: #1a1a2e;
             --text-secondary: #5f6368;
-            --border: #dadce0;
-            --shadow: rgba(0, 0, 0, 0.1);
+            --text-muted: #9aa0a6;
+            --border: #e1e5e9;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.16);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --sidebar-width: 280px;
         }
 
         body {
-            font-family: 'Segoe UI', 'Noto Sans KR', sans-serif;
-            background: linear-gradient(135deg, #0A4C8A 0%, #1565C0 100%);
+            font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0A4C8A 0%, #1565C0 50%, #0A4C8A 100%);
             min-height: 100vh;
             display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
         }
 
-        .container {
-            width: 100%;
-            max-width: 1000px;
+        /* ========== 사이드바 ========== */
+        .sidebar {
+            width: var(--sidebar-width);
             background: var(--surface);
-            border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-            overflow: hidden;
+            height: 100vh;
             display: flex;
             flex-direction: column;
-            height: 90vh;
-            max-height: 800px;
+            box-shadow: var(--shadow-lg);
+            z-index: 100;
         }
 
-        /* 헤더 */
-        .header {
-            background: linear-gradient(135deg, #0A4C8A 0%, #1565C0 100%);
+        .sidebar-header {
+            padding: 24px 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
             color: white;
-            padding: 30px 40px;
+        }
+
+        .sidebar-logo {
             display: flex;
             align-items: center;
-            gap: 20px;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .logo-container {
-            width: 120px;
-            height: 90px;
-            background: white;
-            padding: 12px 15px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-
-        .logo {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            transition: transform 0.3s ease;
-        }
-
-        .logo:hover {
-            transform: scale(1.05);
-        }
-
-        .header-content h1 {
-            font-size: 32px;
-            font-weight: 700;
+            gap: 14px;
             margin-bottom: 8px;
         }
 
-        .header-content p {
-            font-size: 16px;
-            opacity: 0.9;
+        .sidebar-logo img {
+            width: 48px;
+            height: 36px;
+            object-fit: contain;
+            background: white;
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
         }
 
-        .status-badge {
-            display: inline-flex;
+        .sidebar-logo h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .sidebar-subtitle {
+            font-size: 13px;
+            opacity: 0.85;
+            margin-left: 62px;
+        }
+
+        .department-section {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 12px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+        }
+
+        .department-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .department-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 16px;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 2px solid transparent;
+        }
+
+        .department-item:hover {
+            background: var(--surface-dim);
+        }
+
+        .department-item.active {
+            background: linear-gradient(135deg, rgba(10, 76, 138, 0.08) 0%, rgba(21, 101, 192, 0.08) 100%);
+            border-color: var(--primary);
+        }
+
+        .department-item.active .dept-icon {
+            background: var(--primary);
+            color: white;
+        }
+
+        .dept-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-sm);
+            background: var(--surface-dim);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.2s ease;
+        }
+
+        .dept-info {
+            flex: 1;
+        }
+
+        .dept-name {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .dept-count {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .dept-badge {
+            background: var(--accent);
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        .reload-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--surface-dim);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .reload-btn:hover {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* ========== 메인 컨테이너 ========== */
+        .main-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .chat-wrapper {
+            width: 100%;
+            max-width: 800px;
+            height: calc(100vh - 48px);
+            background: var(--surface);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ========== 채팅 헤더 ========== */
+        .chat-header {
+            padding: 20px 24px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .chat-header-icon {
+            width: 48px;
+            height: 48px;
+            background: rgba(255,255,255,0.15);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .chat-header-info h2 {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .chat-header-info p {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        .status-indicator {
+            margin-left: auto;
+            display: flex;
             align-items: center;
             gap: 6px;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 6px 14px;
+            background: rgba(255,255,255,0.15);
+            padding: 6px 12px;
             border-radius: 20px;
-            font-size: 13px;
-            margin-top: 8px;
+            font-size: 12px;
         }
 
         .status-dot {
             width: 8px;
             height: 8px;
-            background: #34a853;
+            background: var(--accent);
             border-radius: 50%;
             animation: pulse 2s infinite;
         }
 
         @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.9); }
         }
 
-        /* 채팅 영역 */
+        /* ========== 채팅 영역 ========== */
         .chat-container {
             flex: 1;
             overflow-y: auto;
-            padding: 30px;
-            background: #f8f9fa;
+            padding: 24px;
+            background: var(--surface-dim);
         }
 
         .chat-container::-webkit-scrollbar {
-            width: 8px;
-        }
-
-        .chat-container::-webkit-scrollbar-track {
-            background: #f1f1f1;
+            width: 6px;
         }
 
         .chat-container::-webkit-scrollbar-thumb {
-            background: #888;
-            border-radius: 4px;
+            background: var(--border);
+            border-radius: 3px;
         }
 
-        .chat-container::-webkit-scrollbar-thumb:hover {
-            background: #555;
-        }
-
-        .welcome-message {
+        /* 부서 미선택 상태 */
+        .select-department-prompt {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
             text-align: center;
-            padding: 60px 20px;
             color: var(--text-secondary);
         }
 
-        .welcome-message h2 {
-            font-size: 28px;
+        .select-department-prompt .icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .select-department-prompt h3 {
+            font-size: 20px;
+            font-weight: 600;
             color: var(--text-primary);
-            margin-bottom: 16px;
+            margin-bottom: 8px;
+        }
+
+        .select-department-prompt p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* 웰컴 메시지 */
+        .welcome-message {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .welcome-message h3 {
+            font-size: 24px;
+            color: var(--text-primary);
+            margin-bottom: 12px;
         }
 
         .welcome-message p {
-            font-size: 16px;
+            font-size: 14px;
+            color: var(--text-secondary);
             line-height: 1.6;
+            margin-bottom: 24px;
         }
 
         .suggested-questions {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 12px;
-            margin-top: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            max-width: 500px;
+            margin: 0 auto;
         }
 
         .suggestion-btn {
-            padding: 14px 20px;
+            padding: 12px 16px;
             background: white;
-            border: 2px solid var(--border);
-            border-radius: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
             cursor: pointer;
-            transition: all 0.3s;
-            font-size: 14px;
+            transition: all 0.2s;
+            font-size: 13px;
             color: var(--text-primary);
             text-align: left;
         }
 
         .suggestion-btn:hover {
-            border-color: #0A4C8A;
-            background: #e3f2fd;
+            border-color: var(--primary);
+            background: rgba(10, 76, 138, 0.04);
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(10, 76, 138, 0.15);
+            box-shadow: var(--shadow-sm);
         }
 
+        /* 메시지 */
         .message {
             display: flex;
-            gap: 16px;
-            margin-bottom: 24px;
-            animation: fadeIn 0.3s;
+            gap: 12px;
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease;
         }
 
         @keyframes fadeIn {
-            from {
-                opacity: 0;
-                transform: translateY(10px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
         }
 
         .message.user {
@@ -207,37 +385,38 @@
         }
 
         .avatar {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-weight: 600;
+            font-size: 16px;
             flex-shrink: 0;
         }
 
         .message.user .avatar {
-            background: linear-gradient(135deg, #0A4C8A 0%, #1565C0 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
             color: white;
         }
 
         .message.bot .avatar {
-            background: #e8eaed;
-            color: var(--text-primary);
+            background: var(--accent);
+            color: white;
         }
 
         .message-content {
-            max-width: 80%;
-            padding: 16px 20px;
-            border-radius: 16px;
-            line-height: 1.7;
+            max-width: 75%;
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            line-height: 1.6;
             word-wrap: break-word;
             white-space: pre-wrap;
+            font-size: 14px;
         }
 
         .message.user .message-content {
-            background: linear-gradient(135deg, #0A4C8A 0%, #1565C0 100%);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
             color: white;
             border-bottom-right-radius: 4px;
         }
@@ -246,22 +425,48 @@
             background: white;
             color: var(--text-primary);
             border-bottom-left-radius: 4px;
-            box-shadow: 0 2px 8px var(--shadow);
+            box-shadow: var(--shadow-sm);
         }
 
         .timestamp {
-            font-size: 12px;
-            color: var(--text-secondary);
+            font-size: 11px;
+            color: var(--text-muted);
             margin-top: 6px;
-            opacity: 0.7;
+            opacity: 0.8;
         }
 
-        /* 입력 영역 */
+        .message.user .timestamp {
+            color: rgba(255,255,255,0.7);
+        }
+
+        /* 타이핑 인디케이터 */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 8px 0;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+            30% { transform: translateY(-8px); opacity: 1; }
+        }
+
+        /* ========== 입력 영역 ========== */
         .input-container {
-            padding: 24px 30px;
+            padding: 20px 24px;
             background: white;
             border-top: 1px solid var(--border);
-            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
         }
 
         .input-wrapper {
@@ -272,31 +477,36 @@
 
         .input-field {
             flex: 1;
-            padding: 16px 20px;
+            padding: 14px 18px;
             border: 2px solid var(--border);
-            border-radius: 12px;
-            font-size: 15px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
             font-family: inherit;
-            transition: all 0.3s;
+            transition: all 0.2s;
             outline: none;
         }
 
         .input-field:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 4px rgba(26, 115, 232, 0.1);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(10, 76, 138, 0.1);
+        }
+
+        .input-field:disabled {
+            background: var(--surface-dim);
+            cursor: not-allowed;
         }
 
         .send-btn {
-            padding: 16px 32px;
-            background: linear-gradient(135deg, #0A4C8A 0%, #1565C0 100%);
+            padding: 14px 28px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
             color: white;
             border: none;
-            border-radius: 12px;
-            font-size: 15px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.3s;
-            box-shadow: 0 4px 12px rgba(10, 76, 138, 0.4);
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(10, 76, 138, 0.3);
         }
 
         .send-btn:hover:not(:disabled) {
@@ -305,243 +515,420 @@
         }
 
         .send-btn:disabled {
-            opacity: 0.6;
+            opacity: 0.5;
             cursor: not-allowed;
+            transform: none;
         }
 
-        /* 로그 링크 */
+        /* ========== 로그 링크 ========== */
         .log-link {
             position: fixed;
             bottom: 20px;
             right: 20px;
             background: white;
-            color: #0A4C8A;
-            padding: 12px 20px;
-            border-radius: 30px;
+            color: var(--primary);
+            padding: 10px 18px;
+            border-radius: 24px;
             text-decoration: none;
             font-weight: 600;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-            transition: all 0.3s;
+            font-size: 13px;
+            box-shadow: var(--shadow-md);
+            transition: all 0.2s;
             z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
         .log-link:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 20px rgba(10, 76, 138, 0.3);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
         }
 
         .log-badge {
-            display: inline-block;
-            background: #ff4444;
+            background: #ff4757;
             color: white;
-            border-radius: 12px;
-            padding: 2px 8px;
-            font-size: 12px;
-            margin-left: 8px;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 10px;
         }
 
-        /* 로딩 애니메이션 */
-        .typing-indicator {
-            display: flex;
-            gap: 6px;
-            padding: 20px;
-        }
-
-        .typing-indicator span {
-            width: 10px;
-            height: 10px;
-            background: var(--text-secondary);
-            border-radius: 50%;
-            animation: typing 1.4s infinite;
-        }
-
-        .typing-indicator span:nth-child(2) {
-            animation-delay: 0.2s;
-        }
-
-        .typing-indicator span:nth-child(3) {
-            animation-delay: 0.4s;
-        }
-
-        @keyframes typing {
-            0%, 60%, 100% {
-                transform: translateY(0);
-                opacity: 0.7;
+        /* ========== 반응형 ========== */
+        @media (max-width: 900px) {
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                transition: left 0.3s ease;
+                z-index: 1000;
             }
-            30% {
-                transform: translateY(-10px);
-                opacity: 1;
-            }
-        }
 
-        /* 반응형 */
-        @media (max-width: 768px) {
-            .container {
+            .sidebar.open {
+                left: 0;
+            }
+
+            .main-container {
+                padding: 0;
+            }
+
+            .chat-wrapper {
                 height: 100vh;
-                max-height: 100vh;
                 border-radius: 0;
+                max-width: 100%;
             }
 
-            .header {
-                padding: 20px;
+            .mobile-menu-btn {
+                display: flex !important;
             }
 
-            .header-content h1 {
-                font-size: 24px;
+            .overlay {
+                display: block;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0,0,0,0.5);
+                z-index: 999;
+                opacity: 0;
+                visibility: hidden;
+                transition: all 0.3s;
             }
 
-            .logo-container {
-                width: 100px;
-                height: 75px;
-                padding: 10px 12px;
+            .overlay.show {
+                opacity: 1;
+                visibility: visible;
             }
+        }
 
-            .message-content {
-                max-width: 85%;
-            }
+        .mobile-menu-btn {
+            display: none;
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.15);
+            border: none;
+            border-radius: var(--radius-sm);
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
 
-            .suggested-questions {
-                grid-template-columns: 1fr;
-            }
+        /* 로딩 상태 */
+        .loading-departments {
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 12px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <!-- 헤더 -->
-        <div class="header">
-            <div class="logo-container">
-                <!-- KTR 로고 -->
-                <img src="/logo" alt="KTR Logo" class="logo">
-            </div>
-            <div class="header-content">
+    <!-- 모바일 오버레이 -->
+    <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+    <!-- 사이드바 -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <img src="/logo" alt="KTR Logo">
                 <h1>Chat KTR</h1>
-                <p id="topicDescription">시스템, 업무, 규정 등 <span id="questionCount">27</span>개 주제에 대해 답변해드립니다.</p>
-                <div class="status-badge">
+            </div>
+            <p class="sidebar-subtitle">부서별 AI 챗봇</p>
+        </div>
+
+        <div class="department-section">
+            <div class="section-title">부서 선택</div>
+            <div class="department-list" id="departmentList">
+                <div class="loading-departments">
+                    <div class="loading-spinner"></div>
+                    <p>부서 목록 로딩 중...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar-footer">
+            <button class="reload-btn" onclick="reloadDepartments()">
+                🔄 부서 새로고침
+            </button>
+        </div>
+    </aside>
+
+    <!-- 메인 컨테이너 -->
+    <main class="main-container">
+        <div class="chat-wrapper">
+            <!-- 채팅 헤더 -->
+            <div class="chat-header">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">☰</button>
+                <div class="chat-header-icon" id="chatHeaderIcon">💬</div>
+                <div class="chat-header-info">
+                    <h2 id="chatHeaderTitle">부서를 선택해주세요</h2>
+                    <p id="chatHeaderSubtitle">왼쪽 사이드바에서 부서를 선택하세요</p>
+                </div>
+                <div class="status-indicator" id="statusIndicator" style="display: none;">
                     <span class="status-dot"></span>
-                    <span>온라인 • <span id="answerCount">27</span>개 답변 준비됨</span>
+                    <span id="qaCount">0</span>개 답변 준비
+                </div>
+            </div>
+
+            <!-- 채팅 영역 -->
+            <div class="chat-container" id="chatContainer">
+                <div class="select-department-prompt" id="selectPrompt">
+                    <div class="icon">👈</div>
+                    <h3>부서를 선택해주세요</h3>
+                    <p>왼쪽 사이드바에서 원하는 부서를 선택하면<br>해당 부서의 Q&A 챗봇을 이용할 수 있습니다.</p>
+                </div>
+            </div>
+
+            <!-- 입력 영역 -->
+            <div class="input-container">
+                <div class="input-wrapper">
+                    <input 
+                        type="text" 
+                        class="input-field" 
+                        id="questionInput" 
+                        placeholder="부서를 먼저 선택해주세요..."
+                        onkeypress="handleKeyPress(event)"
+                        disabled
+                    >
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+                        전송
+                    </button>
                 </div>
             </div>
         </div>
+    </main>
 
-        <!-- 채팅 영역 -->
-        <div class="chat-container" id="chatContainer">
-            <div class="welcome-message">
-                <h2>👋 안녕하세요!</h2>
-                <p>Chat KTR입니다.<br>궁금하신 내용을 질문해주세요.</p>
-                
-                <div class="suggested-questions">
-                    <button class="suggestion-btn" onclick="sendSuggestion('암호를 재설정하고 싶어요.')">
-                        🔑 암호 재설정
-                    </button>
-                    <button class="suggestion-btn" onclick="sendSuggestion('식권 청구 방법')">
-                        🍽️ 식권 청구
-                    </button>
-                    <button class="suggestion-btn" onclick="sendSuggestion('근무시간')">
-                        ⏰ 근무시간
-                    </button>
-                    <button class="suggestion-btn" onclick="sendSuggestion('MIS 설치해주세요')">
-                        💻 MIS 설치
-                    </button>
-                    <button class="suggestion-btn" onclick="sendSuggestion('전화')">
-                        📞 전화 사용
-                    </button>
-                    <button class="suggestion-btn" onclick="sendSuggestion('어떤 질문에 대답 가능해?')">
-                        ❓ 가능한 질문
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <!-- 입력 영역 -->
-        <div class="input-container">
-            <div class="input-wrapper">
-                <input 
-                    type="text" 
-                    class="input-field" 
-                    id="questionInput" 
-                    placeholder="질문을 입력하세요..."
-                    onkeypress="handleKeyPress(event)"
-                >
-                <button class="send-btn" id="sendBtn" onclick="sendMessage()">
-                    전송
-                </button>
-            </div>
-        </div>
-    </div>
+    <!-- 로그 페이지 링크 -->
+    <a href="/logs" class="log-link">
+        📊 질문 로그
+        <span id="logBadge" class="log-badge" style="display: none;">0</span>
+    </a>
 
     <script>
+        // 상태 변수
+        let selectedDepartment = null;
+        let departments = [];
         let isProcessing = false;
 
+        // 부서 아이콘 매핑
+        const deptIcons = {
+            '정보전략실': '💻',
+            '총무팀': '📋',
+            '인사팀': '👥',
+            '연구소': '🔬',
+            '품질관리팀': '✅',
+            '영업팀': '💼',
+            '마케팅팀': '📢',
+            '재무팀': '💰',
+            '기획팀': '📊',
+            'default': '🏢'
+        };
+
+        // 부서 아이콘 가져오기
+        function getDeptIcon(name) {
+            return deptIcons[name] || deptIcons['default'];
+        }
+
+        // 현재 시간
         function getCurrentTime() {
-            const now = new Date();
-            return now.toLocaleTimeString('ko-KR', { 
+            return new Date().toLocaleTimeString('ko-KR', { 
                 hour: '2-digit', 
                 minute: '2-digit' 
             });
         }
 
+        // 부서 목록 로드
+        async function loadDepartments() {
+            try {
+                const response = await fetch('/api/departments');
+                const data = await response.json();
+                
+                if (data.success) {
+                    departments = data.departments;
+                    renderDepartmentList();
+                } else {
+                    showError('부서 목록을 불러올 수 없습니다.');
+                }
+            } catch (error) {
+                console.error('부서 목록 로드 실패:', error);
+                showError('서버 연결에 실패했습니다.');
+            }
+        }
+
+        // 부서 목록 렌더링
+        function renderDepartmentList() {
+            const listEl = document.getElementById('departmentList');
+            
+            if (departments.length === 0) {
+                listEl.innerHTML = `
+                    <div class="loading-departments">
+                        <p>등록된 부서가 없습니다.<br>data/ 폴더에 부서 폴더를 생성해주세요.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = departments.map(dept => `
+                <div class="department-item" onclick="selectDepartment('${dept.name}')" data-dept="${dept.name}">
+                    <div class="dept-icon">${getDeptIcon(dept.name)}</div>
+                    <div class="dept-info">
+                        <div class="dept-name">${dept.name}</div>
+                        <div class="dept-count">${dept.qa_count}개 Q&A</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 부서 선택
+        function selectDepartment(deptName) {
+            selectedDepartment = deptName;
+            const dept = departments.find(d => d.name === deptName);
+            
+            // UI 업데이트 - 사이드바
+            document.querySelectorAll('.department-item').forEach(el => {
+                el.classList.toggle('active', el.dataset.dept === deptName);
+            });
+
+            // UI 업데이트 - 헤더
+            document.getElementById('chatHeaderIcon').textContent = getDeptIcon(deptName);
+            document.getElementById('chatHeaderTitle').textContent = deptName;
+            document.getElementById('chatHeaderSubtitle').textContent = `${dept.qa_count}개 주제에 대해 답변해드립니다`;
+            document.getElementById('statusIndicator').style.display = 'flex';
+            document.getElementById('qaCount').textContent = dept.qa_count;
+
+            // 입력 활성화
+            const input = document.getElementById('questionInput');
+            const sendBtn = document.getElementById('sendBtn');
+            input.disabled = false;
+            input.placeholder = '질문을 입력하세요...';
+            sendBtn.disabled = false;
+            input.focus();
+
+            // 채팅 영역 초기화
+            showWelcomeMessage(deptName, dept.qa_count);
+
+            // 모바일에서 사이드바 닫기
+            if (window.innerWidth <= 900) {
+                toggleSidebar();
+            }
+        }
+
+        // 웰컴 메시지 표시
+        function showWelcomeMessage(deptName, qaCount) {
+            const container = document.getElementById('chatContainer');
+            container.innerHTML = `
+                <div class="welcome-message">
+                    <h3>👋 안녕하세요!</h3>
+                    <p><strong>${deptName}</strong> 챗봇입니다.<br>${qaCount}개 주제에 대해 답변해드립니다.</p>
+                    <div class="suggested-questions" id="suggestedQuestions">
+                        <!-- 추천 질문은 부서별로 다르게 설정 가능 -->
+                    </div>
+                </div>
+            `;
+
+            // 부서별 추천 질문
+            const suggestions = getSuggestionsForDept(deptName);
+            if (suggestions.length > 0) {
+                document.getElementById('suggestedQuestions').innerHTML = 
+                    suggestions.map(q => `
+                        <button class="suggestion-btn" onclick="sendSuggestion('${q.text}')">
+                            ${q.icon} ${q.text}
+                        </button>
+                    `).join('');
+            }
+        }
+
+        // 부서별 추천 질문
+        function getSuggestionsForDept(deptName) {
+            const defaultSuggestions = [
+                { icon: '❓', text: '어떤 질문에 대답 가능해?' }
+            ];
+
+            const deptSuggestions = {
+                '정보전략실': [
+                    { icon: '🔑', text: '암호를 재설정하고 싶어요' },
+                    { icon: '💻', text: 'MIS 설치해주세요' },
+                    { icon: '📧', text: '시스템 계정 생성' },
+                    { icon: '⏰', text: '근무시간' },
+                    { icon: '🍽️', text: '식대 청구 방법' },
+                    ...defaultSuggestions
+                ],
+                '총무팀': [
+                    { icon: '📋', text: '비품 신청 방법' },
+                    { icon: '🚗', text: '차량 예약' },
+                    ...defaultSuggestions
+                ],
+                '인사팀': [
+                    { icon: '📅', text: '휴가 신청 방법' },
+                    { icon: '💰', text: '급여 문의' },
+                    ...defaultSuggestions
+                ]
+            };
+
+            return deptSuggestions[deptName] || defaultSuggestions;
+        }
+
+        // 메시지 추가
         function addMessage(content, isUser) {
-            const chatContainer = document.getElementById('chatContainer');
+            const container = document.getElementById('chatContainer');
             
             // 웰컴 메시지 제거
-            const welcomeMsg = chatContainer.querySelector('.welcome-message');
-            if (welcomeMsg) {
-                welcomeMsg.remove();
-            }
+            const welcome = container.querySelector('.welcome-message');
+            if (welcome) welcome.remove();
 
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${isUser ? 'user' : 'bot'}`;
             
-            const avatar = document.createElement('div');
-            avatar.className = 'avatar';
-            avatar.textContent = isUser ? '😊' : '🤖';
+            messageDiv.innerHTML = `
+                <div class="avatar">${isUser ? '😊' : getDeptIcon(selectedDepartment)}</div>
+                <div class="message-content">
+                    ${content.replace(/\n/g, '<br>')}
+                    <div class="timestamp">${getCurrentTime()}</div>
+                </div>
+            `;
             
-            const contentDiv = document.createElement('div');
-            contentDiv.className = 'message-content';
-            contentDiv.innerHTML = content.replace(/\n/g, '<br>');
-            
-            const timestamp = document.createElement('div');
-            timestamp.className = 'timestamp';
-            timestamp.textContent = getCurrentTime();
-            
-            contentDiv.appendChild(timestamp);
-            messageDiv.appendChild(avatar);
-            messageDiv.appendChild(contentDiv);
-            
-            chatContainer.appendChild(messageDiv);
-            chatContainer.scrollTop = chatContainer.scrollHeight;
+            container.appendChild(messageDiv);
+            container.scrollTop = container.scrollHeight;
         }
 
+        // 타이핑 인디케이터
         function showTypingIndicator() {
-            const chatContainer = document.getElementById('chatContainer');
+            const container = document.getElementById('chatContainer');
             const typingDiv = document.createElement('div');
             typingDiv.className = 'message bot';
             typingDiv.id = 'typingIndicator';
-            
-            const avatar = document.createElement('div');
-            avatar.className = 'avatar';
-            avatar.textContent = '🤖';
-            
-            const indicator = document.createElement('div');
-            indicator.className = 'message-content';
-            indicator.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
-            
-            typingDiv.appendChild(avatar);
-            typingDiv.appendChild(indicator);
-            chatContainer.appendChild(typingDiv);
-            chatContainer.scrollTop = chatContainer.scrollHeight;
+            typingDiv.innerHTML = `
+                <div class="avatar">${getDeptIcon(selectedDepartment)}</div>
+                <div class="message-content">
+                    <div class="typing-indicator"><span></span><span></span><span></span></div>
+                </div>
+            `;
+            container.appendChild(typingDiv);
+            container.scrollTop = container.scrollHeight;
         }
 
         function hideTypingIndicator() {
             const indicator = document.getElementById('typingIndicator');
-            if (indicator) {
-                indicator.remove();
-            }
+            if (indicator) indicator.remove();
         }
 
+        // 메시지 전송
         async function sendMessage() {
-            if (isProcessing) return;
+            if (isProcessing || !selectedDepartment) return;
 
             const input = document.getElementById('questionInput');
             const question = input.value.trim();
@@ -549,27 +936,24 @@
             if (!question) return;
             
             isProcessing = true;
-            const sendBtn = document.getElementById('sendBtn');
-            sendBtn.disabled = true;
+            document.getElementById('sendBtn').disabled = true;
             
-            // 사용자 메시지 표시
             addMessage(question, true);
             input.value = '';
             
-            // 타이핑 인디케이터 표시
             showTypingIndicator();
             
             try {
                 const response = await fetch('/api/chat', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ question: question })
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        department: selectedDepartment,
+                        question: question 
+                    })
                 });
                 
                 const data = await response.json();
-                
                 hideTypingIndicator();
                 
                 if (data.success) {
@@ -579,25 +963,65 @@
                 }
             } catch (error) {
                 hideTypingIndicator();
-                addMessage('❌ 서버 연결에 실패했습니다. 다시 시도해주세요.', false);
-                console.error('Error:', error);
+                addMessage('❌ 서버 연결에 실패했습니다.', false);
             } finally {
                 isProcessing = false;
-                sendBtn.disabled = false;
+                document.getElementById('sendBtn').disabled = false;
                 input.focus();
             }
         }
 
+        // 추천 질문 전송
         function sendSuggestion(question) {
             document.getElementById('questionInput').value = question;
             sendMessage();
         }
 
+        // 키보드 이벤트
         function handleKeyPress(event) {
             if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 sendMessage();
             }
+        }
+
+        // 부서 새로고침
+        async function reloadDepartments() {
+            try {
+                const response = await fetch('/api/reload', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    alert(data.message);
+                    loadDepartments();
+                } else {
+                    alert('리로드 실패: ' + data.error);
+                }
+            } catch (error) {
+                alert('서버 연결 실패');
+            }
+        }
+
+        // 사이드바 토글 (모바일)
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('overlay').classList.toggle('show');
+        }
+
+        // 에러 표시
+        function showError(message) {
+            const listEl = document.getElementById('departmentList');
+            listEl.innerHTML = `
+                <div class="loading-departments">
+                    <p>⚠️ ${message}</p>
+                    <button class="reload-btn" onclick="loadDepartments()" style="margin-top: 12px;">
+                        다시 시도
+                    </button>
+                </div>
+            `;
         }
 
         // 미답변 질문 개수 조회
@@ -613,40 +1037,16 @@
                     document.getElementById('logBadge').style.display = 'none';
                 }
             } catch (error) {
-                console.error('미답변 질문 개수 조회 실패:', error);
+                console.error('미답변 질문 조회 실패:', error);
             }
         }
 
-        // 질문 개수 업데이트
-        async function updateQuestionCount() {
-            try {
-                const response = await fetch('/api/health');
-                const data = await response.json();
-                
-                if (data.knowledge_base_size) {
-                    const count = data.knowledge_base_size;
-                    document.getElementById('questionCount').textContent = count;
-                    document.getElementById('answerCount').textContent = count;
-                }
-            } catch (error) {
-                console.error('질문 개수 조회 실패:', error);
-            }
-        }
-
-        // 페이지 로드 시 입력창에 포커스
+        // 초기화
         window.addEventListener('load', () => {
-            document.getElementById('questionInput').focus();
-            updateQuestionCount();
+            loadDepartments();
             checkUnansweredCount();
-            // 30초마다 체크
             setInterval(checkUnansweredCount, 30000);
         });
     </script>
-
-    <!-- 로그 페이지 링크 -->
-    <a href="/logs" class="log-link">
-        📊 질문 로그
-        <span id="logBadge" class="log-badge" style="display: none;">0</span>
-    </a>
 </body>
 </html>
