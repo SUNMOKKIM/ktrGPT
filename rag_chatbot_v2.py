@@ -23,13 +23,18 @@ RAG (Retrieval-Augmented Generation) 기반 챗봇 v2
     - 오프라인 동작 가능
     - 한국어 특화 모델로 더 정확함
 """
+import os
 import pandas as pd
 import numpy as np
 from typing import List, Tuple
 import logging
+import pickle
+import json
+from datetime import datetime
 from sentence_transformers import SentenceTransformer
 from config import EMBEDDING_CONFIG
 from question_logger import QuestionLogger
+from embedding_model_singleton import EmbeddingModelSingleton
 
 # 로깅 설정
 logging.basicConfig(level=logging.INFO)
@@ -38,13 +43,14 @@ logger = logging.getLogger(__name__)
 class SemanticRAGChatbot:
     """의미 기반 검색을 사용하는 RAG 챗봇"""
     
-    def __init__(self, excel_path: str, enable_logging: bool = True):
+    def __init__(self, excel_path: str, enable_logging: bool = True, log_path: str = None):
         """
         RAG 챗봇 초기화
         
         Args:
             excel_path: 질문-답변 데이터가 있는 엑셀 파일 경로
             enable_logging: 알 수 없는 질문 로깅 활성화 여부 (기본값: True)
+            log_path: 미답변 질문 로그 파일 경로 (기본값: excel_path와 같은 폴더)
         
         Process:
             1. 로컬 임베딩 모델 로딩 (한국어 특화)
@@ -58,13 +64,10 @@ class SemanticRAGChatbot:
             - 한 번만 생성하고 재사용하므로 이후 검색은 빠름 (~0.05초)
             - OpenAI API 비용 없음, 오프라인 동작 가능
         """
-        # 로컬 임베딩 모델 초기화
-        logger.info(f"임베딩 모델 로딩 중: {EMBEDDING_CONFIG['model_name']}")
-        self.embedding_model = SentenceTransformer(
-            EMBEDDING_CONFIG['model_name'],
-            device=EMBEDDING_CONFIG['device']
-        )
-        logger.info("임베딩 모델 로딩 완료")
+        # 로컬 임베딩 모델 초기화 (싱글톤 사용 - 한 번만 로드)
+        model_singleton = EmbeddingModelSingleton()
+        self.embedding_model = model_singleton.get_model()
+        logger.info("임베딩 모델 가져오기 완료 (싱글톤 공유)")
         
         # 지식 베이스 저장소 (질문, 답변) 튜플 리스트
         self.knowledge_base = []
@@ -72,11 +75,24 @@ class SemanticRAGChatbot:
         # 임베딩 저장소 (768차원 벡터 리스트)
         self.embeddings = []
         
+        # 엑셀 파일 경로 (캐시 유효성 검증용)
+        self.excel_path = excel_path
+        
+        # 캐시 파일 경로
+        cache_dir = os.path.dirname(excel_path)
+        self.cache_path = os.path.join(cache_dir, '.embeddings_cache.pkl')
+        self.cache_meta_path = os.path.join(cache_dir, '.embeddings_cache_meta.json')
+        
         # 질문 로거 초기화 (미답변 질문 자동 기록)
+        # 로그 경로가 지정되지 않으면 엑셀 파일과 같은 폴더에 저장
         self.enable_logging = enable_logging
         if enable_logging:
-            self.question_logger = QuestionLogger()
-            logger.info("질문 로거 활성화")
+            if log_path is None:
+                # 엑셀 파일과 같은 폴더에 unanswered_questions.xlsx 생성
+                excel_dir = os.path.dirname(excel_path)
+                log_path = os.path.join(excel_dir, 'unanswered_questions.xlsx')
+            self.question_logger = QuestionLogger(log_file=log_path)
+            logger.info(f"질문 로거 활성화: {log_path}")
         
         # 지식 베이스 로딩 (엑셀 → 메모리)
         self._load_knowledge_base(excel_path)
@@ -116,25 +132,112 @@ class SemanticRAGChatbot:
             logger.error(f"지식 베이스 로딩 실패: {str(e)}")
             raise
     
+    def _is_cache_valid(self) -> bool:
+        """
+        캐시가 유효한지 확인 (엑셀 파일이 수정되지 않았는지)
+        
+        Returns:
+            bool: 캐시가 유효하면 True, 아니면 False
+        """
+        # 캐시 파일이 없으면 유효하지 않음
+        if not os.path.exists(self.cache_path) or not os.path.exists(self.cache_meta_path):
+            return False
+        
+        try:
+            # 엑셀 파일 수정 시간
+            excel_mtime = os.path.getmtime(self.excel_path)
+            
+            # 캐시 메타데이터 읽기
+            with open(self.cache_meta_path, 'r', encoding='utf-8') as f:
+                cache_meta = json.load(f)
+            
+            # 엑셀 파일 수정 시간 비교
+            cached_excel_mtime = cache_meta.get('excel_mtime', 0)
+            
+            # 엑셀 파일이 수정되지 않았으면 캐시 유효
+            if excel_mtime == cached_excel_mtime:
+                return True
+            
+            logger.info(f"엑셀 파일이 수정되었습니다. 캐시 무효화: {self.excel_path}")
+            return False
+            
+        except Exception as e:
+            logger.warning(f"캐시 유효성 확인 실패: {str(e)}")
+            return False
+    
+    def _load_embeddings_cache(self) -> bool:
+        """
+        캐시에서 임베딩 로드
+        
+        Returns:
+            bool: 로드 성공하면 True, 실패하면 False
+        """
+        try:
+            logger.info(f"캐시에서 임베딩 로드 중: {self.cache_path}")
+            
+            with open(self.cache_path, 'rb') as f:
+                self.embeddings = pickle.load(f)
+            
+            logger.info(f"캐시에서 임베딩 로드 완료: {len(self.embeddings)}개")
+            return True
+            
+        except Exception as e:
+            logger.warning(f"캐시 로드 실패: {str(e)}")
+            return False
+    
+    def _save_embeddings_cache(self):
+        """
+        임베딩을 캐시 파일로 저장
+        """
+        try:
+            logger.info(f"임베딩 캐시 저장 중: {self.cache_path}")
+            
+            # 임베딩 저장
+            with open(self.cache_path, 'wb') as f:
+                pickle.dump(self.embeddings, f)
+            
+            # 메타데이터 저장 (엑셀 파일 수정 시간 포함)
+            excel_mtime = os.path.getmtime(self.excel_path)
+            cache_meta = {
+                'excel_path': self.excel_path,
+                'excel_mtime': excel_mtime,
+                'embedding_count': len(self.embeddings),
+                'created_at': datetime.now().isoformat()
+            }
+            
+            with open(self.cache_meta_path, 'w', encoding='utf-8') as f:
+                json.dump(cache_meta, f, indent=2, ensure_ascii=False)
+            
+            logger.info(f"임베딩 캐시 저장 완료")
+            
+        except Exception as e:
+            logger.error(f"캐시 저장 실패: {str(e)}")
+    
     def _generate_embeddings(self):
         """
-        모든 질문에 대한 임베딩 생성 (초기화 시 1회만 실행)
+        모든 질문에 대한 임베딩 생성 또는 캐시에서 로드
         
         Process:
-            1. 모든 질문 정규화 (MIS → MIS, mis → MIS 통일)
-            2. 로컬 임베딩 모델로 배치 처리
-            3. 768차원 벡터 생성
-            4. self.embeddings에 저장
+            1. 캐시 유효성 확인 (엑셀 파일 수정 시간 체크)
+            2-A. 캐시 유효 → 캐시에서 로드 (빠름!)
+            2-B. 캐시 무효 → 새로 생성 후 캐시 저장
         
         Note:
-            - 로컬 모델 사용으로 빠름 (약 1-2초)
-            - API 비용 없음
-            - 배치 처리로 효율적
+            - 캐시가 있으면 즉시 로드 (약 0.1초)
+            - 캐시가 없거나 엑셀이 수정되었으면 생성 (약 1-2초)
             
         Example:
             "MIS 설치" → [0.234, 0.567, ..., 0.891] (768개 숫자)
         """
-        logger.info("임베딩 생성 중...")
+        # 캐시 유효성 확인
+        if self._is_cache_valid():
+            # 캐시에서 로드
+            if self._load_embeddings_cache():
+                logger.info("캐시에서 임베딩 로드 완료 (빠름!)")
+                return
+        
+        # 캐시가 없거나 무효하면 새로 생성
+        logger.info("임베딩 생성 중... (캐시 없음 또는 엑셀 수정됨)")
         
         try:
             # 모든 질문 정규화
@@ -157,6 +260,9 @@ class SemanticRAGChatbot:
             self.embeddings = embeddings.tolist()
             
             logger.info(f"임베딩 생성 완료: {len(self.embeddings)}개 (차원: {len(self.embeddings[0])})")
+            
+            # 캐시에 저장
+            self._save_embeddings_cache()
             
         except Exception as e:
             logger.error(f"임베딩 생성 실패: {str(e)}")
@@ -301,6 +407,24 @@ class SemanticRAGChatbot:
             logger.error(f"검색 실패: {str(e)}")
             return []
     
+    def check_and_reload_if_updated(self):
+        """
+        엑셀 파일이 수정되었는지 확인하고, 수정되었으면 자동으로 재생성
+        
+        Process:
+            1. 엑셀 파일 수정 시간 체크
+            2. 캐시와 비교하여 수정되었는지 확인
+            3. 수정되었으면 지식 베이스와 임베딩 재생성
+        """
+        if not self._is_cache_valid():
+            logger.info(f"엑셀 파일이 수정되었습니다. 자동 재생성 중: {self.excel_path}")
+            # 지식 베이스 재로딩
+            self.knowledge_base.clear()
+            self._load_knowledge_base(self.excel_path)
+            # 임베딩 재생성 (캐시 무효화되어 새로 생성됨)
+            self._generate_embeddings()
+            logger.info(f"자동 재생성 완료: {len(self.knowledge_base)}개 항목")
+    
     def generate_answer(self, question: str) -> str:
         """
         질문에 대한 답변 생성 (메인 함수!)
@@ -312,10 +436,11 @@ class SemanticRAGChatbot:
             str: 답변 텍스트 (엑셀 데이터 그대로)
         
         Process Flow:
-            1. 유사한 질문 검색
+            1. 엑셀 파일 수정 체크 (자동 재생성)
+            2. 유사한 질문 검색
                ↓
-            2-A. 찾음 → 답변 반환
-            2-B. 못 찾음 → 로그에 기록 + "찾을 수 없습니다" 반환
+            3-A. 찾음 → 답변 반환
+            3-B. 못 찾음 → 로그에 기록 + "찾을 수 없습니다" 반환
         
         Example:
             질문: "mis 설치해줘"
@@ -326,8 +451,17 @@ class SemanticRAGChatbot:
             - ChatGPT 사용 안 함! (엑셀 답변 그대로)
             - 유사도 0.8 이상: 답변만 표시
             - 유사도 0.4~0.8: [참고: 원본질문] + 답변 표시
+            - 엑셀 파일 수정 시 자동으로 재생성됨
         """
+        # 엑셀 파일 수정 체크 및 자동 재생성
+        self.check_and_reload_if_updated()
+        
         logger.info(f"질문 처리 중: {question}")
+        
+        # "어떤 질문에 대답 가능해?" 질문 처리
+        question_normalized = self._normalize_text(question).lower()
+        if any(keyword in question_normalized for keyword in ['어떤 질문', '무슨 질문', '답변 가능', '대답 가능', '질문 리스트', '질문 목록']):
+            return self._get_all_questions_list()
         
         # 1. 유사한 질문-답변 검색 (의미 기반)
         # top_k=5: 상위 5개, threshold=0.4: 40% 이상 유사
@@ -340,29 +474,67 @@ class SemanticRAGChatbot:
                 self.question_logger.log_unknown_question(question)
                 logger.info(f"알 수 없는 질문 로그에 추가: {question}")
             
-            return "죄송합니다. 해당 질문에 대한 정보를 찾을 수 없습니다. 다른 방식으로 질문해주시거나, 관리자에게 문의해주세요."
+            return """😅 죄송합니다!
+
+해당 질문에 대한 정보를 찾을 수 없습니다.
+
+💡 이렇게 해보세요:
+  • 다른 키워드로 질문해 보세요
+  • "어떤 질문에 대답 가능해?" 라고 물어보세요
+  • 관리자에게 문의해 주세요
+
+📝 이 질문은 자동으로 기록되었습니다."""
         
         # 2-B. 검색 성공 - 가장 유사한 답변 선택
         best_q, best_a, best_sim = similar_qas[0]  # 첫 번째가 가장 유사
         logger.info(f"가장 유사한 질문: '{best_q}' (유사도: {best_sim:.3f})")
         
-        # 3. 유사도에 따라 답변 형식 결정
-        if best_sim >= 0.8:
-            # 매우 유사 (80% 이상) → 답변만 표시
-            result = best_a
-        else:
-            # 보통 유사 (40~80%) → 참고 질문도 함께 표시
-            result = f"[참고: {best_q}]\n\n{best_a}"
+        # 3. 답변 형식 구성 (항상 매칭된 질문 표시)
+        # 유사도 퍼센트 계산
+        similarity_percent = int(best_sim * 100)
+        
+        result = f"📌 \"{best_q}\"\n\n{best_a}"
         
         # 4. 추가 관련 정보가 있으면 제공
         # 2~5위 중 유사도 0.6 이상인 것들
         if len(similar_qas) > 1:
-            additional = "\n\n관련 정보:\n" + "\n".join([
-                f"- {a}" for q, a, sim in similar_qas[1:] if sim >= 0.6
-            ])
-            # 관련 정보가 실제로 있을 때만 추가
-            if additional.strip() != "관련 정보:":
-                result += additional
+            related_items = [q for q, a, sim in similar_qas[1:] if sim >= 0.6]
+            if related_items:
+                result += "\n\n───────────────────\n📎 관련 질문:\n"
+                result += "\n".join([f"  • {q}" for q in related_items])
+        
+        return result
+    
+    def get_all_questions(self) -> List[str]:
+        """
+        모든 질문 리스트를 반환 (API용)
+        
+        Returns:
+            List[str]: 모든 질문 리스트
+        """
+        if not self.knowledge_base:
+            return []
+        
+        return [q for q, _ in self.knowledge_base]
+    
+    def _get_all_questions_list(self) -> str:
+        """
+        모든 질문 리스트 반환 (어떤 질문에 대답 가능해? 질문용)
+        
+        Returns:
+            str: 모든 질문 리스트를 포맷팅한 문자열
+        """
+        if not self.knowledge_base:
+            return "등록된 질문이 없습니다."
+        
+        questions = [q for q, _ in self.knowledge_base]
+        
+        result = f"📋 답변 가능한 질문 목록 (총 {len(questions)}개):\n\n"
+        
+        for i, question in enumerate(questions, 1):
+            result += f"{i}. {question}\n"
+        
+        result += "\n💡 위 질문들 중 하나를 선택해서 질문해주세요!"
         
         return result
     

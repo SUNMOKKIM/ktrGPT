@@ -1,26 +1,21 @@
-version: '3.8'
-
 services:
   ktr-chatbot:
-    build:
-      context: .
-      dockerfile: Dockerfile
+    build: .
     container_name: ktr-chatbot
     ports:
-      - "8000:8000"  # 호스트:컨테이너 포트 매핑
+      - "8000:8000"
     volumes:
-      # 데이터 파일 마운트 (외부에서 수정 가능)
+      # 데이터 폴더 마운트 (실시간 반영)
       - ./data:/app/data
-      # 로그 파일 마운트 (영구 저장)
+      # 로그 파일도 마운트 (선택사항)
       - ./logs:/app/logs
     environment:
-      # Flask 설정
-      - FLASK_ENV=production
       - PYTHONUNBUFFERED=1
     restart: unless-stopped
-    networks:
-      - ktr-network
-
-networks:
-  ktr-network:
-    driver: bridge
+    # 리소스 제한 (선택사항)
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 2G

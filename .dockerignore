@@ -4,9 +4,19 @@ __pycache__/
 *$py.class
 *.so
 .Python
-venv/
 env/
+venv/
 ENV/
+.venv
+
+# 데이터 (볼륨 마운트로 사용하므로 제외)
+data/
+logs/
+
+# 캐시
+.embeddings_cache.pkl
+.embeddings_cache_meta.json
+*.pkl
 
 # IDE
 .vscode/
@@ -18,23 +28,15 @@ ENV/
 .git/
 .gitignore
 
-# 문서
-*.md
-*.txt
-!requirements.txt
-
-# 로그
-logs/*.xlsx
-logs/*.log
-
-# 패키지
-packages/
-packages.zip
-
 # Docker
 Dockerfile
+docker-compose.yml
 .dockerignore
+
+# 문서
+*.md
+README.md
 
 # 기타
 .DS_Store
-*.tmp
+*.log

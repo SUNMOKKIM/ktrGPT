@@ -76,19 +76,21 @@ def index():
 @app.route('/api/departments')
 def get_departments():
     """
-    부서 목록 조회 API
+    부서 목록 조회 API (평면 구조, 실시간 폴더 스캔)
     
     Returns:
         JSON: {
             "success": true,
             "departments": [
-                {"name": "정보전략실", "qa_count": 28},
-                {"name": "총무팀", "qa_count": 15},
+                {"name": "기획조정실", "path": "경영기획본부/기획조정실", "qa_count": 5},
                 ...
             ]
         }
     """
     try:
+        # 실시간으로 폴더 구조 재스캔 (새로운 부서 반영)
+        chatbot_manager.rescan_departments()
+        
         departments = chatbot_manager.get_all_departments_info()
         return jsonify({
             'success': True,
@@ -96,6 +98,92 @@ def get_departments():
         })
     except Exception as e:
         logger.error(f"부서 목록 조회 오류: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+@app.route('/api/department-tree')
+def get_department_tree():
+    """
+    계층적 부서 구조 조회 API (실시간 폴더 스캔)
+    
+    Returns:
+        JSON: {
+            "success": true,
+            "tree": {
+                "경영기획본부": {
+                    "type": "parent",
+                    "children": {
+                        "기획조정실": {"type": "department", "path": "...", "qa_count": 5},
+                        ...
+                    }
+                }
+            }
+        }
+    """
+    try:
+        # 실시간으로 폴더 구조 재스캔 (새로운 부서 반영)
+        chatbot_manager.rescan_departments()
+        
+        tree = chatbot_manager.get_department_tree()
+        return jsonify({
+            'success': True,
+            'tree': tree
+        })
+    except Exception as e:
+        logger.error(f"부서 트리 조회 오류: {str(e)}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        })
+
+@app.route('/api/department-questions')
+def get_department_questions():
+    """
+    부서별 질문 목록 조회 API
+    
+    Query Parameters:
+        department: 부서 경로 (예: "외부 대응/경영기획본부/정보전략실")
+    
+    Returns:
+        JSON: {
+            "success": true,
+            "questions": ["질문1", "질문2", ...]
+        }
+    """
+    try:
+        department = request.args.get('department', '').strip()
+        
+        if not department:
+            return jsonify({
+                'success': False,
+                'error': '부서 경로가 필요합니다.'
+            })
+        
+        # 부서 챗봇 가져오기 (없으면 초기화)
+        result = chatbot_manager.chat(department, "어떤 질문에 대답 가능해?")
+        
+        # 챗봇 인스턴스 가져오기
+        if department not in chatbot_manager.chatbots:
+            chatbot_manager._initialize_chatbot(department)
+        
+        if department in chatbot_manager.chatbots:
+            chatbot = chatbot_manager.chatbots[department]
+            questions = chatbot.get_all_questions()
+            
+            return jsonify({
+                'success': True,
+                'questions': questions
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': f'부서를 찾을 수 없습니다: {department}'
+            })
+            
+    except Exception as e:
+        logger.error(f"부서 질문 목록 조회 오류: {str(e)}")
         return jsonify({
             'success': False,
             'error': str(e)

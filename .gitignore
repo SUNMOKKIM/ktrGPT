@@ -66,6 +66,16 @@ model_output/
 *.pkl
 *.joblib
 
+# Embedding cache files
+.embeddings_cache.pkl
+.embeddings_cache_meta.json
+**/.embeddings_cache.pkl
+**/.embeddings_cache_meta.json
+
+# Data folder (사용자가 직접 관리)
+data/
+olddata/
+
 # API Keys (중요!)
 # config.py  # 주석 처리 - GitHub에 올리기 위해
 .env
