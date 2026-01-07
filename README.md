@@ -38,15 +38,22 @@ ssh -p <PORT> ktr@<SERVER_IP>
 # 프로젝트 폴더로 이동
 cd ~/ktrGPT
 
-# 배포 스크립트 실행 (Docker 자동 설치 포함)
-bash deploy-server.sh
-```
+# Docker 설치 (미설치인 경우)
+# Ubuntu/Debian:
+sudo apt-get update
+sudo apt-get install -y docker.io docker-compose
+sudo systemctl start docker
+sudo systemctl enable docker
 
-**`deploy-server.sh`가 하는 일:**
-- ✅ Docker가 설치되어 있지 않으면 자동으로 설치
-- ✅ Docker 이미지 빌드 또는 로드
-- ✅ 컨테이너 실행 및 설정
-- ✅ 접속 가능한 주소 출력
+# Docker 이미지 빌드
+docker-compose build
+
+# 컨테이너 실행
+docker-compose up -d
+
+# 로그 확인
+docker-compose logs -f
+```
 
 #### 3단계: 접속 확인
 
@@ -110,7 +117,6 @@ ktrGPT/
 ├── requirements.txt        # Python 패키지
 ├── Dockerfile              # Docker 이미지 정의
 ├── docker-compose.yml      # Docker Compose 설정
-├── deploy-server.sh        # 자동 배포 스크립트
 ├── data/
 │   └── data.xlsx           # 질문-답변 데이터
 ├── templates/

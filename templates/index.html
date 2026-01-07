@@ -679,11 +679,11 @@
                 height: 100vh;
                 border-radius: 0;
                 max-width: 100%;
-            }
+        }
 
             .mobile-menu-btn {
                 display: flex !important;
-            }
+        }
 
             .overlay {
                 display: block;
@@ -717,14 +717,14 @@
             cursor: pointer;
             align-items: center;
             justify-content: center;
-        }
+            }
 
         /* 로딩 상태 */
         .loading-departments {
             padding: 40px 20px;
             text-align: center;
             color: var(--text-muted);
-        }
+            }
 
         .loading-spinner {
             width: 32px;
@@ -751,7 +751,7 @@
             <div class="sidebar-logo">
                 <img src="/logo" alt="KTR Logo">
                 <h1>Chat KTR</h1>
-            </div>
+                </div>
             <p class="sidebar-subtitle">부서별 AI 챗봇</p>
             <div class="category-selector">
                 <button class="category-selector-btn" id="btnExternal" onclick="selectCategory('외부 대응')">
@@ -776,8 +776,8 @@
         <div class="sidebar-footer">
             <button class="reload-btn" onclick="reloadDepartments()">
                 🔄 부서 새로고침
-            </button>
-        </div>
+                    </button>
+                </div>
     </aside>
 
     <!-- 메인 컨테이너 -->
@@ -803,26 +803,26 @@
                     <div class="icon">👈</div>
                     <h3>부서를 선택해주세요</h3>
                     <p>왼쪽 사이드바에서 원하는 부서를 선택하면<br>해당 부서의 Q&A 챗봇을 이용할 수 있습니다.</p>
-                </div>
-            </div>
-
-            <!-- 입력 영역 -->
-            <div class="input-container">
-                <div class="input-wrapper">
-                    <input 
-                        type="text" 
-                        class="input-field" 
-                        id="questionInput" 
-                        placeholder="부서를 먼저 선택해주세요..."
-                        onkeypress="handleKeyPress(event)"
-                        disabled
-                    >
-                    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
-                        전송
-                    </button>
-                </div>
             </div>
         </div>
+
+        <!-- 입력 영역 -->
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input 
+                    type="text" 
+                    class="input-field" 
+                    id="questionInput" 
+                        placeholder="부서를 먼저 선택해주세요..."
+                    onkeypress="handleKeyPress(event)"
+                        disabled
+                >
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+                    전송
+                </button>
+            </div>
+        </div>
+    </div>
     </main>
 
     <!-- 로그 페이지 링크 -->
@@ -972,38 +972,44 @@
                 return;
             }
             
-            // 경영기획본부로 이동
-            if (currentTree['경영기획본부'] && currentTree['경영기획본부'].children) {
-                currentTree = currentTree['경영기획본부'].children;
-            } else {
-                listEl.innerHTML = '<div class="loading-departments"><p>경영기획본부를 찾을 수 없습니다.</p></div>';
+            // 본부가 없으면 안내 메시지
+            if (Object.keys(currentTree).length === 0) {
+                listEl.innerHTML = '<div class="loading-departments"><p>등록된 본부가 없습니다.</p></div>';
                 return;
             }
-            
-            // 경영기획본부 키 생성 (토글용)
-            const 본부_key = `${selectedCategory}/경영기획본부`;
-            const is본부Expanded = expandedItems.has(본부_key);
 
             let html = '';
             
-            // 경영기획본부 항목 (토글 가능)
-            html += `
-                <div class="department-item parent-item ${is본부Expanded ? 'expanded' : ''}" 
-                     onclick="toggle본부()" 
-                     data-key="${본부_key}">
-                    <div class="dept-icon">${getDeptIcon('경영기획본부')}</div>
-                    <div class="dept-info">
-                        <div class="dept-name">경영기획본부</div>
-                        <div class="dept-count">${Object.keys(currentTree).length}개 부서</div>
+            // 모든 본부를 동적으로 표시 (같은 레벨)
+            for (const [hqName, hqNode] of Object.entries(currentTree)) {
+                if (hqNode.type !== 'parent') continue;
+                
+                // 본부 키 생성 (토글용)
+                const hq_key = `${selectedCategory}/${hqName}`;
+                const isHqExpanded = expandedItems.has(hq_key);
+                
+                // 하위 부서 개수 계산
+                const childCount = hqNode.children ? Object.keys(hqNode.children).length : 0;
+                
+                // 본부 항목 (토글 가능)
+                html += `
+                    <div class="department-item parent-item sub-item-level-0 ${isHqExpanded ? 'expanded' : ''}" 
+                         onclick="event.stopPropagation(); toggleHeadquarters('${hq_key}', '${hqName}')" 
+                         data-key="${hq_key}">
+                        <div class="dept-icon">${getDeptIcon(hqName)}</div>
+                        <div class="dept-info">
+                            <div class="dept-name">${hqName}</div>
+                            <div class="dept-count">${childCount}개 부서</div>
+                        </div>
+                        <div class="expand-icon">${isHqExpanded ? '▼' : '▶'}</div>
                     </div>
-                    <div class="expand-icon">${is본부Expanded ? '▼' : '▶'}</div>
-                </div>
-            `;
-            
-            // 경영기획본부가 펼쳐져 있으면 하위 부서 표시
-            if (is본부Expanded) {
-                // 하위 부서들을 재귀적으로 렌더링 (레벨 1부터 시작)
-                html += renderDepartmentItems(currentTree, selectedCategory, '경영기획본부', 1);
+                `;
+                
+                // 본부가 펼쳐져 있으면 하위 부서 표시
+                if (isHqExpanded && hqNode.children) {
+                    // 하위 부서들을 재귀적으로 렌더링 (레벨 1부터 시작)
+                    html += renderDepartmentItems(hqNode.children, selectedCategory, hqName, 1);
+                }
             }
 
             listEl.innerHTML = html;
@@ -1015,7 +1021,9 @@
             
             for (const [name, node] of Object.entries(tree)) {
                 const itemKey = parentPath ? `${parentPath}/${name}` : name;
-                const fullPath = category ? `${category}/경영기획본부/${itemKey}` : itemKey;
+                // 본부 경로를 동적으로 포함 (parentPath의 첫 번째 부분이 본부명)
+                const hqName = parentPath ? parentPath.split('/')[0] : '';
+                const fullPath = category && hqName ? `${category}/${hqName}/${itemKey}` : (category ? `${category}/${itemKey}` : itemKey);
                 const isExpanded = expandedItems.has(fullPath);
                 
                 // 레벨에 따른 들여쓰기 계산 (레벨당 24px)
@@ -1062,15 +1070,14 @@
             return html;
         }
         
-        // 경영기획본부 토글
-        function toggle본부() {
+        // 본부 토글 (동적)
+        function toggleHeadquarters(hq_key, hqName) {
             if (!selectedCategory) return;
-            const 본부_key = `${selectedCategory}/경영기획본부`;
             
-            if (expandedItems.has(본부_key)) {
-                expandedItems.delete(본부_key);
+            if (expandedItems.has(hq_key)) {
+                expandedItems.delete(hq_key);
             } else {
-                expandedItems.add(본부_key);
+                expandedItems.add(hq_key);
             }
             
             renderDepartmentTree();

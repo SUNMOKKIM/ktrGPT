@@ -75,6 +75,21 @@ class SemanticRAGChatbot:
         # 임베딩 저장소 (768차원 벡터 리스트)
         self.embeddings = []
         
+        # 특수 질문 (질문 리스트 요청 질문들) - 임베딩 기반 유사도 비교용
+        self.special_questions = [
+            "어떤 질문에 대해서 답변 가능해?",
+            "어떤 질문에 대답 가능해?",
+            "무슨 질문 대답 가능해?",
+            "무슨 질문에 대답 가능해?",
+            "답변 가능한 질문은?",
+            "대답 가능한 질문은?",
+            "질문 리스트 알려줘",
+            "질문 목록 알려줘"
+        ]
+        
+        # 특수 질문들의 임베딩 (초기화 시 생성, 캐시)
+        self.special_embeddings = None
+        
         # 엑셀 파일 경로 (캐시 유효성 검증용)
         self.excel_path = excel_path
         
@@ -100,6 +115,9 @@ class SemanticRAGChatbot:
         # 임베딩 생성 (텍스트 → 숫자 벡터)
         # 로컬 모델 사용으로 빠르게 처리
         self._generate_embeddings()
+        
+        # 특수 질문들의 임베딩 생성 (질문 리스트 요청 감지용)
+        self._generate_special_embeddings()
         
         logger.info(f"지식 베이스 로딩 완료: {len(self.knowledge_base)}개 항목")
     
@@ -270,6 +288,40 @@ class SemanticRAGChatbot:
             dim = EMBEDDING_CONFIG['embedding_dim']
             self.embeddings = [[0] * dim for _ in self.knowledge_base]
     
+    def _generate_special_embeddings(self):
+        """
+        특수 질문들(질문 리스트 요청)의 임베딩 생성 및 저장
+        
+        특수 질문 예시:
+            - "어떤 질문에 대해서 답변 가능해?"
+            - "무슨 질문 대답 가능해?"
+            - "질문 리스트 알려줘"
+        
+        이 임베딩들은 사용자 질문과의 유사도를 비교하여
+        질문 리스트 요청인지 판단하는 데 사용됩니다.
+        """
+        try:
+            # 특수 질문들을 정규화
+            normalized_special_questions = [
+                self._normalize_text(q) for q in self.special_questions
+            ]
+            
+            # 임베딩 생성
+            special_embeddings = self.embedding_model.encode(
+                normalized_special_questions,
+                convert_to_numpy=True,
+                normalize_embeddings=EMBEDDING_CONFIG['normalize_embeddings']
+            )
+            
+            # 리스트로 변환하여 저장
+            self.special_embeddings = special_embeddings.tolist()
+            
+            logger.info(f"특수 질문 임베딩 생성 완료: {len(self.special_questions)}개")
+            
+        except Exception as e:
+            logger.error(f"특수 질문 임베딩 생성 실패: {str(e)}")
+            self.special_embeddings = None
+    
     def _cosine_similarity(self, vec1: List[float], vec2: List[float]) -> float:
         """
         코사인 유사도 계산 (두 벡터가 얼마나 비슷한지 측정)
@@ -344,14 +396,14 @@ class SemanticRAGChatbot:
         
         return normalized
     
-    def _find_similar_qa(self, query: str, top_k: int = 5, threshold: float = 0.4) -> List[Tuple[str, str, float]]:
+    def _find_similar_qa(self, query: str, top_k: int = 5, threshold: float = 0.6) -> List[Tuple[str, str, float]]:
         """
         의미 기반 유사 질문-답변 검색 (핵심 기능!)
         
         Args:
             query: 사용자 질문 (예: "mis 설치 방법")
             top_k: 반환할 상위 결과 개수 (기본값: 5개)
-            threshold: 최소 유사도 임계값 (기본값: 0.4 = 40%)
+            threshold: 최소 유사도 임계값 (기본값: 0.6 = 60%)
         
         Returns:
             List[Tuple[질문, 답변, 유사도]]: 유사한 질문-답변 쌍 리스트
@@ -359,19 +411,19 @@ class SemanticRAGChatbot:
         
         Process:
             1. 사용자 질문 정규화 ("mis" → "MIS")
-            2. 질문 임베딩 생성 (OpenAI API)
-            3. 저장된 27개 임베딩과 유사도 계산
+            2. 질문 임베딩 생성 (로컬 모델 사용)
+            3. 저장된 모든 질문 임베딩과 유사도 계산
             4. 유사도 높은 순으로 정렬
-            5. 임계값 이상인 상위 5개만 반환
+            5. 임계값 이상인 상위 k개만 반환
         
         Example:
             query = "mis 설치해줘"
             → normalized = "MIS 설치해줘"
-            → embedding = [0.234, 0.567, ...]
+            → embedding = [0.234, 0.567, ...] (768차원)
             → 유사도 계산:
                 "MIS 설치해주세요": 0.941 ✅ (매우 유사)
                 "EIIS 설치해주세요": 0.632 ✅
-                "전화": 0.123 ❌ (임계값 미만)
+                "전화": 0.123 ❌ (임계값 0.6 미만)
             → 반환: [("MIS 설치해주세요", "...", 0.941), ...]
         """
         try:
@@ -449,8 +501,8 @@ class SemanticRAGChatbot:
         
         Note:
             - ChatGPT 사용 안 함! (엑셀 답변 그대로)
-            - 유사도 0.8 이상: 답변만 표시
-            - 유사도 0.4~0.8: [참고: 원본질문] + 답변 표시
+            - 유사도 0.6 이상: 답변 반환
+            - 유사도 0.6 미만: "질문 없다"고 답변
             - 엑셀 파일 수정 시 자동으로 재생성됨
         """
         # 엑셀 파일 수정 체크 및 자동 재생성
@@ -458,16 +510,31 @@ class SemanticRAGChatbot:
         
         logger.info(f"질문 처리 중: {question}")
         
-        # "어떤 질문에 대답 가능해?" 질문 처리
-        question_normalized = self._normalize_text(question).lower()
-        if any(keyword in question_normalized for keyword in ['어떤 질문', '무슨 질문', '답변 가능', '대답 가능', '질문 리스트', '질문 목록']):
-            return self._get_all_questions_list()
+        # 1. 특수 질문(질문 리스트 요청)인지 임베딩 기반 유사도로 확인
+        if self.special_embeddings is not None:
+            question_normalized = self._normalize_text(question)
+            query_embedding = self.embedding_model.encode(
+                question_normalized,
+                convert_to_numpy=True,
+                normalize_embeddings=EMBEDDING_CONFIG['normalize_embeddings']
+            )
+            
+            # 특수 질문들과의 유사도 계산
+            max_special_similarity = 0.0
+            for special_embedding in self.special_embeddings:
+                similarity = self._cosine_similarity(query_embedding, special_embedding)
+                max_special_similarity = max(max_special_similarity, similarity)
+            
+            # 특수 질문과의 유사도가 0.85 이상이면 질문 리스트 반환
+            if max_special_similarity >= 0.85:
+                logger.info(f"특수 질문 감지 (유사도: {max_special_similarity:.3f}), 질문 리스트 반환")
+                return self._get_all_questions_list()
         
-        # 1. 유사한 질문-답변 검색 (의미 기반)
-        # top_k=5: 상위 5개, threshold=0.4: 40% 이상 유사
-        similar_qas = self._find_similar_qa(question, top_k=5, threshold=0.4)
+        # 2. 유사한 질문-답변 검색 (의미 기반)
+        # top_k=5: 상위 5개, threshold=0.6: 60% 이상 유사
+        similar_qas = self._find_similar_qa(question, top_k=5, threshold=0.6)
         
-        # 2-A. 검색 결과 없음 (유사도 모두 0.4 미만)
+        # 3-A. 검색 결과 없음 (유사도 모두 0.8 미만)
         if not similar_qas:
             # 알 수 없는 질문 로깅 (자동으로 엑셀에 기록)
             if self.enable_logging:
@@ -485,7 +552,7 @@ class SemanticRAGChatbot:
 
 📝 이 질문은 자동으로 기록되었습니다."""
         
-        # 2-B. 검색 성공 - 가장 유사한 답변 선택
+        # 3-B. 검색 성공 - 가장 유사한 답변 선택
         best_q, best_a, best_sim = similar_qas[0]  # 첫 번째가 가장 유사
         logger.info(f"가장 유사한 질문: '{best_q}' (유사도: {best_sim:.3f})")
         
@@ -496,7 +563,7 @@ class SemanticRAGChatbot:
         result = f"📌 \"{best_q}\"\n\n{best_a}"
         
         # 4. 추가 관련 정보가 있으면 제공
-        # 2~5위 중 유사도 0.6 이상인 것들
+        # 2~5위 중 유사도 0.6 이상인 질문들만 표시
         if len(similar_qas) > 1:
             related_items = [q for q, a, sim in similar_qas[1:] if sim >= 0.6]
             if related_items:
@@ -521,13 +588,31 @@ class SemanticRAGChatbot:
         """
         모든 질문 리스트 반환 (어떤 질문에 대답 가능해? 질문용)
         
+        Process:
+            1. 엑셀 파일 수정 여부 확인 및 재로딩
+            2. 엑셀 파일에서 직접 최신 질문 리스트 읽기 (항상 최신 데이터 보장)
+        
         Returns:
             str: 모든 질문 리스트를 포맷팅한 문자열
         """
-        if not self.knowledge_base:
-            return "등록된 질문이 없습니다."
+        # 엑셀 파일이 수정되었는지 확인하고 재로딩 (최신 데이터 보장)
+        self.check_and_reload_if_updated()
         
-        questions = [q for q, _ in self.knowledge_base]
+        # 엑셀 파일에서 직접 최신 질문 리스트 읽기 (캐시 무관, 항상 최신)
+        try:
+            import pandas as pd
+            df = pd.read_excel(self.excel_path)
+            # 엑셀 파일에서 직접 질문 추출 (최신 데이터 보장)
+            questions = [str(row['질문']).strip() for _, row in df.iterrows() if str(row['질문']).strip()]
+        except Exception as e:
+            logger.warning(f"엑셀 파일 직접 읽기 실패, knowledge_base 사용: {str(e)}")
+            # 엑셀 읽기 실패 시 knowledge_base 사용
+            if not self.knowledge_base:
+                return "등록된 질문이 없습니다."
+            questions = [q for q, _ in self.knowledge_base]
+        
+        if not questions:
+            return "등록된 질문이 없습니다."
         
         result = f"📋 답변 가능한 질문 목록 (총 {len(questions)}개):\n\n"
         

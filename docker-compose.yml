@@ -3,7 +3,7 @@ services:
     build: .
     container_name: ktr-chatbot
     ports:
-      - "8000:8000"
+      - "0.0.0.0:8008:8000"
     volumes:
       # 데이터 폴더 마운트 (실시간 반영)
       - ./data:/app/data

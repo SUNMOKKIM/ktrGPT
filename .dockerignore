@@ -28,14 +28,14 @@ logs/
 .git/
 .gitignore
 
-# Docker
-Dockerfile
-docker-compose.yml
-.dockerignore
+# Docker (필요하므로 제외하지 않음)
+# Dockerfile
+# docker-compose.yml
+# .dockerignore
 
-# 문서
-*.md
-README.md
+# 문서 (필요하므로 제외하지 않음)
+# *.md
+# README.md
 
 # 기타
 .DS_Store

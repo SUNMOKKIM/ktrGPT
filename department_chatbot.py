@@ -83,11 +83,20 @@ class DepartmentChatbotManager:
     
     def _scan_directory_metadata_only(self, current_path: str, relative_path: str):
         """
-        디렉토리를 재귀적으로 스캔하여 메타데이터만 수집 (챗봇 초기화 없음)
+        디렉토리를 재귀적으로 스캔하여 메타데이터만 수집 (Lazy Loading)
         
         Args:
             current_path: 현재 스캔 중인 절대 경로
-            relative_path: data_root 기준 상대 경로
+            relative_path: data_root 기준 상대 경로 (사용 안 함, 호환성 유지)
+        
+        Process:
+            1. 현재 폴더에 data.xlsx가 있는지 확인
+            2. 있으면 부서 정보만 저장 (챗봇 초기화는 하지 않음)
+            3. 하위 폴더 재귀 탐색
+        
+        Note:
+            - Lazy Loading: 챗봇은 부서 선택 시 초기화
+            - 서버 시작 시간 단축: 메타데이터만 수집
         """
         try:
             items = os.listdir(current_path)
@@ -141,65 +150,6 @@ class DepartmentChatbotManager:
                 
             except Exception as e:
                 logger.error(f"부서 정보 수집 실패: {dept_path} - {str(e)}")
-        
-        # 하위 폴더 재귀 탐색
-        for item in items:
-            item_path = os.path.join(current_path, item)
-            if os.path.isdir(item_path):
-                # 하위 폴더 재귀 탐색
-                self._scan_directory_metadata_only(item_path, dept_path)
-    
-    def _scan_directory(self, current_path: str, relative_path: str):
-        """
-        디렉토리를 재귀적으로 스캔
-        
-        Args:
-            current_path: 현재 스캔 중인 절대 경로
-            relative_path: data_root 기준 상대 경로 (예: "경영기획본부/정보전략실")
-        """
-        try:
-            items = os.listdir(current_path)
-        except PermissionError:
-            logger.warning(f"접근 권한 없음: {current_path}")
-            return
-        
-        # data.xlsx가 있는지 확인
-        excel_path = os.path.join(current_path, 'data.xlsx')
-        has_data = os.path.exists(excel_path)
-        
-        # 현재 폴더명 추출
-        folder_name = os.path.basename(current_path)
-        
-        # 상대 경로 구성
-        if relative_path:
-            dept_path = f"{relative_path}/{folder_name}"
-        else:
-            dept_path = folder_name
-        
-        # data.xlsx가 있으면 실제 부서로 인식
-        if has_data:
-            try:
-                logger.info(f"부서 챗봇 초기화: {dept_path}")
-                
-                # 로그 파일 경로 (부서 폴더 내에 저장)
-                log_path = os.path.join(current_path, 'unanswered_questions.xlsx')
-                
-                chatbot = SemanticRAGChatbot(excel_path, enable_logging=self.enable_logging, log_path=log_path)
-                
-                self.chatbots[dept_path] = chatbot
-                self.department_info[dept_path] = {
-                    'name': folder_name,
-                    'path': current_path,
-                    'excel_path': excel_path,
-                    'log_path': log_path,
-                    'qa_count': len(chatbot.knowledge_base),
-                    'full_path': dept_path
-                }
-                
-                logger.info(f"부서 챗봇 초기화 완료: {dept_path} ({len(chatbot.knowledge_base)}개 Q&A)")
-                
-            except Exception as e:
-                logger.error(f"부서 챗봇 초기화 실패: {dept_path} - {str(e)}")
         
         # 하위 폴더 재귀 탐색
         for item in items:
@@ -289,33 +239,56 @@ class DepartmentChatbotManager:
         for cat in categories:
             tree[cat] = {
                 'type': 'parent',
-                'children': {
-                    '경영기획본부': {
-                        'type': 'parent',
-                        'children': {}
-                    }
-                }
+                'children': {}
             }
             
             # 해당 카테고리의 부서만 필터링
             cat_depts = {k: v for k, v in self.department_info.items() if k.startswith(cat)}
             
+            # 본부 레벨 찾기 (카테고리 다음 첫 번째 레벨)
+            headquarters_set = set()
+            for dept_path in cat_depts.keys():
+                parts = dept_path.split('/')
+                # 카테고리 제거
+                if parts[0] in categories:
+                    parts = parts[1:]
+                # 본부 레벨 (첫 번째 레벨)
+                if parts:
+                    headquarters_set.add(parts[0])
+            
+            # 각 본부를 트리에 추가
+            for hq in sorted(headquarters_set):
+                tree[cat]['children'][hq] = {
+                    'type': 'parent',
+                    'children': {}
+                }
+            
             # 먼저 모든 부서를 경로 길이로 정렬 (짧은 경로부터)
             sorted_depts = sorted(cat_depts.items(), key=lambda x: len(x[0].split('/')))
-            
-            current = tree[cat]['children']['경영기획본부']['children']
             
             for dept_path, info in sorted_depts:
                 parts = dept_path.split('/')
                 
-                # 카테고리와 경영기획본부 제거
+                # 카테고리 제거
                 if parts[0] in categories:
-                    parts = parts[1:]
-                if parts and parts[0] == '경영기획본부':
                     parts = parts[1:]
                 
                 if not parts:
                     continue
+                
+                # 본부 레벨 찾기
+                hq_name = parts[0]
+                if hq_name not in tree[cat]['children']:
+                    continue
+                
+                # 본부 제거
+                parts = parts[1:]
+                
+                if not parts:
+                    continue
+                
+                # 본부의 children으로 이동
+                current = tree[cat]['children'][hq_name]['children']
                 
                 # 이 부서가 하위 부서를 가지고 있는지 확인
                 has_children = dept_path in parent_paths
@@ -391,10 +364,15 @@ class DepartmentChatbotManager:
     
     def get_departments(self) -> List[str]:
         """
-        사용 가능한 부서 경로 목록 반환
+        초기화된 부서 경로 목록 반환
         
         Returns:
-            List[str]: 부서 경로 리스트 (예: ['경영기획본부/기획조정실', ...])
+            List[str]: 초기화된 부서 경로 리스트
+            예: ['외부 대응/경영기획본부/기획조정실', ...]
+        
+        Note:
+            - Lazy Loading으로 인해 초기화되지 않은 부서는 포함되지 않음
+            - 모든 부서 목록은 get_all_departments_info() 사용
         """
         return list(self.chatbots.keys())
     

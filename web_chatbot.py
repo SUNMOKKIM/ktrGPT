@@ -2,19 +2,25 @@
 Flask 기반 멀티 부서 웹 챗봇 서버
 
 주요 기능:
-1. 웹 UI 제공 (/, /logs)
-2. 부서 목록 API (/api/departments)
-3. 부서별 채팅 API (/api/chat)
-4. 부서 리로드 API (/api/reload)
-5. 미답변 질문 조회 API (/api/unanswered)
-6. 서버 상태 확인 API (/api/health)
+    1. 웹 UI 제공 (/, /logs)
+    2. 부서 목록 API (/api/departments)
+    3. 계층적 부서 구조 API (/api/department-tree)
+    4. 부서별 질문 목록 API (/api/department-questions)
+    5. 부서별 채팅 API (/api/chat)
+    6. 부서 리로드 API (/api/reload)
+    7. 미답변 질문 조회 API (/api/unanswered)
+    8. 서버 상태 확인 API (/api/health)
 
 폴더 구조:
     data/
-    ├── 정보전략실/
-    │   └── data.xlsx
-    ├── 총무팀/
-    │   └── data.xlsx
+    ├── 외부 대응/
+    │   └── 경영기획본부/
+    │       ├── 기획조정실/
+    │       │   └── data.xlsx
+    │       └── ...
+    ├── 내부업무/
+    │   └── 경영기획본부/
+    │       └── ...
     └── ... (폴더만 만들면 자동 인식!)
 
 실행 방법:
@@ -23,6 +29,11 @@ Flask 기반 멀티 부서 웹 챗봇 서버
 접속 URL:
     http://localhost:8000 (메인)
     http://localhost:8000/logs (로그)
+
+특징:
+    - 실시간 폴더 스캔: 새 부서 추가 시 자동 반영
+    - Lazy Loading: 부서 선택 시 챗봇 초기화
+    - 엑셀 수정 자동 반영: 파일 수정 시 자동 재로딩
 """
 from flask import Flask, render_template, request, jsonify, send_from_directory
 from department_chatbot import DepartmentChatbotManager
@@ -151,6 +162,11 @@ def get_department_questions():
             "success": true,
             "questions": ["질문1", "질문2", ...]
         }
+    
+    Process:
+        1. 부서 경로 유효성 검사
+        2. 챗봇 인스턴스가 없으면 Lazy Loading으로 초기화
+        3. 해당 부서의 모든 질문 리스트 반환
     """
     try:
         department = request.args.get('department', '').strip()
@@ -161,13 +177,18 @@ def get_department_questions():
                 'error': '부서 경로가 필요합니다.'
             })
         
-        # 부서 챗봇 가져오기 (없으면 초기화)
-        result = chatbot_manager.chat(department, "어떤 질문에 대답 가능해?")
+        # 부서 정보 확인
+        if department not in chatbot_manager.department_info:
+            return jsonify({
+                'success': False,
+                'error': f'부서를 찾을 수 없습니다: {department}'
+            })
         
-        # 챗봇 인스턴스 가져오기
+        # Lazy Loading: 챗봇이 없으면 초기화
         if department not in chatbot_manager.chatbots:
             chatbot_manager._initialize_chatbot(department)
         
+        # 질문 목록 반환
         if department in chatbot_manager.chatbots:
             chatbot = chatbot_manager.chatbots[department]
             questions = chatbot.get_all_questions()
@@ -179,7 +200,7 @@ def get_department_questions():
         else:
             return jsonify({
                 'success': False,
-                'error': f'부서를 찾을 수 없습니다: {department}'
+                'error': f'부서 챗봇 초기화 실패: {department}'
             })
             
     except Exception as e:
@@ -351,7 +372,7 @@ def get_unanswered():
                     # 질문 조회
                     df = chatbot.question_logger.get_all_questions()
                     questions = df.to_dict('records')
-                    
+            
                     # 부서명 추가
                     for q in questions:
                         q['department'] = dept
